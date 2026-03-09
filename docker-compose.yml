@@ -1,0 +1,43 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: financetracker-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  backend:
+    image: ${DOCKERHUB_USERNAME}/fintracker-backend:latest
+    container_name: financetracker-backend
+    ports:
+      - "5001:5001"
+    environment:
+      - PORT=5001
+      - DATABASE_URL=${DATABASE_URL}
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
+      - JWT_SECRET=${JWT_SECRET:-your_super_secret_jwt_key_change_this}
+      - REDIS_URL=redis://redis:6379
+      - SCALEKIT_ENVIRONMENT_URL=${SCALEKIT_ENVIRONMENT_URL}
+      - SCALEKIT_CLIENT_ID=${SCALEKIT_CLIENT_ID}
+      - SCALEKIT_CLIENT_SECRET=${SCALEKIT_CLIENT_SECRET}
+      - SCALEKIT_CALLBACK_URL=${SCALEKIT_CALLBACK_URL:-http://localhost:5001/api/auth/callback}
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  frontend:
+    image: ${DOCKERHUB_USERNAME}/fintracker-frontend:latest
+    container_name: financetracker-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:5001/api}
+      - NEXT_PUBLIC_SOCKET_URL=${NEXT_PUBLIC_SOCKET_URL:-http://localhost:5001}
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  redis_data:
